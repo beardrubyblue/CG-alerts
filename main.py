@@ -118,6 +118,22 @@ def env_int(name: str, default: int, minimum: int = 0) -> int:
     return parsed
 
 
+def parse_chat_ids(raw: str | None) -> set[str]:
+    if raw is None:
+        return set()
+
+    normalized = raw.replace(";", ",").replace("\n", ",")
+    parsed: set[str] = set()
+    for part in normalized.split(","):
+        item = part.strip()
+        if not item:
+            continue
+        if item.lower() in {"none", "null", "-"}:
+            continue
+        parsed.add(item)
+    return parsed
+
+
 def load_config() -> BotConfig:
     load_dotenv(Path(".env"))
     return BotConfig(
@@ -625,12 +641,41 @@ def format_alert_message(snap: Snapshot, prev: Snapshot | None, sent_events: lis
 class Notifier:
     def __init__(self) -> None:
         self.telegram_token = os.getenv("TELEGRAM_BOT_TOKEN")
-        self.telegram_chat_id = os.getenv("TELEGRAM_CHAT_ID")
+        static_ids = parse_chat_ids(os.getenv("TELEGRAM_CHAT_ID"))
+        static_ids.update(parse_chat_ids(os.getenv("TELEGRAM_CHAT_IDS")))
+        self.static_chat_ids = static_ids
         self.subscribers_file = Path(os.getenv("TELEGRAM_SUBSCRIBERS_FILE", "telegram-subscribers.json"))
         self.subscribers: set[str] = set()
         self.last_update_id = 0
+        self._warned_no_recipients = False
         self._lock = threading.Lock()
         self._load_subscribers_state()
+        self._print_telegram_status()
+
+    def _print_telegram_status(self) -> None:
+        if not self.telegram_token:
+            print("Telegram disabled: TELEGRAM_BOT_TOKEN is empty.")
+            return
+
+        recipients = self._collect_recipients()
+        print(
+            "Telegram enabled | "
+            f"static_chat_ids={len(self.static_chat_ids)} | "
+            f"subscribers={len(self.subscribers)} | "
+            f"recipients={len(recipients)} | "
+            f"subscribers_file={self.subscribers_file}"
+        )
+        if not recipients:
+            print(
+                "Telegram recipients are empty. "
+                "Set TELEGRAM_CHAT_ID/TELEGRAM_CHAT_IDS or send /start to your bot."
+            )
+
+    def _collect_recipients(self) -> set[str]:
+        with self._lock:
+            recipients = set(self.subscribers)
+        recipients.update(self.static_chat_ids)
+        return {chat_id.strip() for chat_id in recipients if str(chat_id).strip()}
 
     def _load_subscribers_state(self) -> None:
         if not self.subscribers_file.exists():
@@ -737,6 +782,8 @@ class Notifier:
 
             text = str(message.get("text") or "").strip()
             command = text.split(maxsplit=1)[0].lower() if text.startswith("/") else ""
+            if "@" in command:
+                command = command.split("@", 1)[0]
 
             if command in {"/start", "/subscribe"}:
                 with self._lock:
@@ -750,7 +797,8 @@ class Notifier:
                     "Команды:\n"
                     "/subscribe - включить\n"
                     "/unsubscribe - выключить\n"
-                    "/status - статус подписки",
+                    "/status - статус подписки\n"
+                    "/id - показать chat_id",
                 )
             elif command == "/unsubscribe":
                 with self._lock:
@@ -767,8 +815,11 @@ class Notifier:
                     f"Подписка {status}.\n"
                     "Команды:\n"
                     "/subscribe - включить\n"
-                    "/unsubscribe - выключить",
+                    "/unsubscribe - выключить\n"
+                    "/id - показать chat_id",
                 )
+            elif command == "/id":
+                self._send_to_chat(chat_id, f"Ваш chat_id: {chat_id}")
 
         if updates:
             with self._lock:
@@ -782,13 +833,17 @@ class Notifier:
         if not self.telegram_token:
             return
 
-        with self._lock:
-            recipients = set(self.subscribers)
-        if self.telegram_chat_id:
-            recipients.add(str(self.telegram_chat_id))
+        recipients = self._collect_recipients()
         if not recipients:
+            if not self._warned_no_recipients:
+                print(
+                    "Telegram message skipped: no recipients configured. "
+                    "Set TELEGRAM_CHAT_ID/TELEGRAM_CHAT_IDS or send /start to your bot."
+                )
+                self._warned_no_recipients = True
             return
 
+        self._warned_no_recipients = False
         for chat_id in sorted(recipients):
             self._send_to_chat(chat_id, text)
 
