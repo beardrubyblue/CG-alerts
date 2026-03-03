@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.venv/
+
+# Local IDE / git
+.idea/
+.git/
+.gitignore
+
+# Runtime data (large / mutable)
+camoufox_profile/
+camoufox_profile_tmp/
+hylo-alert-state.json
+telegram-subscribers.json
+hylo-stats-response.*
+
+# Secrets / local config
+.env
+
+# Docker artifacts
+docker-compose.override.yml

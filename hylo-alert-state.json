@@ -1,0 +1,21 @@
+{
+  "price_anchor": 1.221091,
+  "price_stress_anchor": 1.221091,
+  "tvl_anchor": 23915203.391504806,
+  "apy_anchor": 14.12,
+  "xsol_share_anchor": 13.306731124858493,
+  "collateral_anchor": 139.81435040000002,
+  "collateral_zone": "ok",
+  "collateral_band": "135-140",
+  "last_alert_at": "2026-03-02T13:40:36.730369+00:00",
+  "last_snapshot": {
+    "timestamp": "2026-03-02 14:24:39.105",
+    "collateral_pct": 139.4671246,
+    "shyusd_price": 1.213937,
+    "apy_pct": 14.04,
+    "tvl": 23646653.39553842,
+    "xsol_in_pool_amount": 17702974.681922,
+    "xsol_in_pool_value": 1283464.6199638387,
+    "xsol_pool_share_pct": 12.862451639459715
+  }
+}

@@ -1,0 +1,31 @@
+services:
+  hylo-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    container_name: hylo-bot
+    restart: unless-stopped
+    shm_size: "1gb"
+    env_file:
+      - .env
+    environment:
+      HEADLESS: "${DOCKER_HEADLESS:-false}"
+      STATE_FILE: "/app/data/hylo-alert-state.json"
+      PROFILE_DIR: "/app/data/camoufox_profile"
+      TELEGRAM_SUBSCRIBERS_FILE: "/app/data/telegram-subscribers.json"
+      PYTHONUNBUFFERED: "1"
+      HOME: "/app/data"
+      XDG_CACHE_HOME: "/app/data/.cache"
+      ENABLE_VNC: "${ENABLE_VNC:-true}"
+      DISPLAY: ":99"
+      NOVNC_PORT: "${NOVNC_PORT:-6080}"
+      VNC_PORT: "${VNC_PORT:-5900}"
+      VNC_RESOLUTION: "${VNC_RESOLUTION:-1366x768x24}"
+    ports:
+      - "127.0.0.1:${NOVNC_PORT:-6080}:6080"
+    volumes:
+      - hylo_data:/app/data
+
+volumes:
+  hylo_data:
