@@ -562,9 +562,9 @@ def detect_events(snap: Snapshot, state: dict[str, Any]) -> list[AlertEvent]:
         events.append(AlertEvent("tvl", f"TVL изменился на {tvl_delta_pct:.2f}% (шаг 10.00%)"))
 
     apy_anchor = float(state["apy_anchor"])
-    apy_delta_pct = pct_change(snap.apy_pct, apy_anchor)
-    if apy_delta_pct >= 2.999:
-        events.append(AlertEvent("apy", f"APY изменился на {apy_delta_pct:.2f}% (шаг 3.00%)"))
+    apy_delta_pp = abs(snap.apy_pct - apy_anchor)
+    if apy_delta_pp >= 3.0:
+        events.append(AlertEvent("apy", f"APY изменился на {apy_delta_pp:.2f} п.п. (шаг 3.00 п.п.)"))
 
     xsol_anchor = float(state["xsol_share_anchor"])
     xsol_delta_pp = abs(snap.xsol_pool_share_pct - xsol_anchor)
